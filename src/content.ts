@@ -1,6 +1,15 @@
 // Everything she reads lives here, so you can edit the words without touching the code.
 
 export const content = {
+  opening: {
+    video: "/videos/01-owl-flight.mp4",
+    eyebrow: "Owl Post",
+    title: "Something is on its way to you",
+    note: "Sound on · headphones if you have them",
+    beginLabel: "Tap to begin",
+    skipLabel: "Skip",
+  },
+
   gate: {
     eyebrow: "A letter is waiting",
     prompt: "Type the name someone used to call you",

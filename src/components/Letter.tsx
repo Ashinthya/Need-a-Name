@@ -10,7 +10,7 @@ export default function Letter() {
 
   if (!open) {
     return (
-      <section className="fade-in flex flex-col items-center text-center">
+      <section className="flex flex-col items-center text-center">
         <div className="envelope">
           <div className="envelope-flap" />
           <div className="relative z-10 flex h-full flex-col items-center justify-end pb-7">
