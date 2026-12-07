@@ -6,6 +6,9 @@
 // outward, the front ones fastest, as if we passed right through them. The
 // whole curtain also scales up slowly the entire time.
 //
+// The cloud images are /images/storm-1..5.webp, trimmed and compressed copies of
+// public/images/new clouds/1..5.png (kept there as the originals).
+//
 // Plain <img> on purpose: these are pre-compressed WebP layers whose size and
 // position come entirely from CSS and GSAP, so next/image adds nothing here.
 /* eslint-disable @next/next/no-img-element */
