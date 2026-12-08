@@ -35,7 +35,7 @@ export default function Gate({ onUnlock }: { onUnlock: () => void }) {
     if (normalize(value) === normalize(gate.answer)) {
       setError("");
       setOpening(true);
-      window.setTimeout(onUnlock, 900); // clouds roll in while the card glows
+      window.setTimeout(onUnlock, 900); // the card glows, then the doors open
     } else {
       setError(gate.wrong[tries % gate.wrong.length]);
       setTries((t) => t + 1);

@@ -28,6 +28,91 @@ export const content = {
     opening: "Alohomora…",
   },
 
+  // Chapter 1. Floating candles in the Great Hall; each one lights a memory.
+  // photo: a file in public/photos (e.g. "/photos/first-day.jpg"), or "" for
+  // a placeholder frame.
+  hall: {
+    eyebrow: "The Great Hall",
+    title: "Every candle holds a memory",
+    instruction: "Tap a candle to light it",
+    progress: "{lit} of {total} lit",
+    closeLabel: "Let it float back",
+    doneTitle: "Every one of them is still burning.",
+    continueLabel: "Follow the light",
+    memories: [
+      { photo: "", caption: "[A memory. The day, the place, one detail.]" },
+      { photo: "", caption: "[Another memory.]" },
+      { photo: "", caption: "[Something that made you both laugh.]" },
+      { photo: "", caption: "[A quiet moment you still think about.]" },
+      { photo: "", caption: "[A trip, a meal, a song.]" },
+      { photo: "", caption: "[One more.]" },
+    ],
+  },
+
+  // Chapter 2. The map stays blank until she says the words, then footprints
+  // walk between your places. x / y are where each place sits on the map, in %.
+  map: {
+    eyebrow: "Messrs. Moony, Wormtail, Padfoot & Prongs present",
+    title: "The Map of Us",
+    prompt: "Touch your wand to the parchment and say the words",
+    placeholder: "I solemnly swear…",
+    passphrase: "I solemnly swear that I am up to no good",
+    hintLabel: "Forgot the words?",
+    wrong: "The parchment stays politely blank. Try again.",
+    nextLabel: "Follow the footprints",
+    closeLabel: "Mischief managed",
+    places: [
+      { name: "[Where we met]", note: "[One line about it.]", x: 16, y: 72 },
+      { name: "[First date]", note: "[One line about it.]", x: 34, y: 30 },
+      { name: "[Our place]", note: "[One line about it.]", x: 55, y: 62 },
+      { name: "[A trip]", note: "[One line about it.]", x: 72, y: 24 },
+      { name: "[Somewhere that matters]", note: "[One line about it.]", x: 85, y: 70 },
+    ],
+  },
+
+  // Chapter 3. She dives into the Pensieve and relives memories one by one.
+  pensieve: {
+    eyebrow: "The Pensieve",
+    title: "Some memories are worth keeping",
+    enterLabel: "Lean in",
+    nextLabel: "Another memory",
+    leaveLabel: "Rise out",
+    memories: [
+      { title: "[A memory]", text: "[Tell it the way you remember it.]", photo: "" },
+      { title: "[Another memory]", text: "[What happened, and what it meant.]", photo: "" },
+      { title: "[One more]", text: "[The small details are the best part.]", photo: "" },
+    ],
+  },
+
+  // Chapter 4. The mirror shows what you wish for her.
+  mirror: {
+    eyebrow: "The Mirror of Erised",
+    inscription: "Erised stra ehru oyt ube cafru oyt on wohsi",
+    title: "It shows the deepest desire of your heart",
+    lookLabel: "Look into the mirror",
+    intro: "[When I look into it, I see you…]",
+    wishes: [
+      "[…happy, in a way that has nothing to do with anyone else.]",
+      "[…doing the thing you always talked about.]",
+      "[…surrounded by people who see how special you are.]",
+      "[…and never doubting yourself again.]",
+    ],
+    closing: "It does not do to dwell on dreams and forget to live.",
+    leaveLabel: "Step away",
+  },
+
+  // Chapter 5. Her Patronus forms out of silver light, then leads her to the
+  // letter. animal: any emoji; its silhouette becomes the Patronus.
+  patronus: {
+    eyebrow: "Expecto Patronum",
+    title: "Think of your happiest memory",
+    note: "…and hold on to it.",
+    castLabel: "Expecto Patronum",
+    animal: "🦌",
+    caption: "[The happy memory that makes yours]",
+    followLabel: "Follow it",
+  },
+
   letter: {
     envelopeTo: "For Elfie",
     envelopeNote: "Delivered by owl, opened by you",

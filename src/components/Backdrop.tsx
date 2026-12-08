@@ -2,23 +2,43 @@
 
 // The painted background behind each scene. All three scenes stay mounted so
 // their images are already loaded by the time the clouds part; only the active
-// one is visible. Scenes change while the cloud curtain covers the screen.
+// one is visible. Scenes change while the cloud curtain covers the screen,
+// except gate -> hall, where the camera walks up to the doors, they slide
+// open and we go through them into the Great Hall (throughDoors below).
 //
 //   opening  sky + castle cut-out, with mouse parallax and drifting fog
-//   gate     the castle doors, torches flickering
+//   gate     the castle doors: stone frame in front, the two door leaves
+//            behind it as their own layers (they slide apart into the wall),
+//            torches flickering
+//   hall     the Great Hall: enchanted night-sky ceiling, floating candles
+//   map, pensieve, mirror, patronus   no painting; the chapter draws its own
 //   letter   a Gryffindor desk by the window, candles flickering
 //
 // Plain <img> on purpose: these are pre-compressed WebP layers whose size and
 // position come from CSS and GSAP, so next/image adds nothing here.
 /* eslint-disable @next/next/no-img-element */
 
-import { useRef } from "react";
+import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(useGSAP);
 
-export type Scene = "opening" | "gate" | "letter";
+export type Scene = "opening" | "gate" | "hall" | "map" | "pensieve" | "mirror" | "patronus" | "letter";
+
+export type BackdropHandle = {
+  /** Walk up to the gate, open the doors and pass through into the Great Hall. */
+  throughDoors: () => Promise<void>;
+};
+
+// The doorway in the gate painting, as % of the painting (from split-gate.py).
+// The two leaves split it down the middle.
+const doorway = { left: 34.177, top: 21.403, width: 31.923, height: 61.792 };
+const leftLeafShare = (15.941 / doorway.width) * 100;
+
+// How the doors open: "slide" glides each leaf sideways into the wall behind
+// the stone; "swing" turns them inward on their hinges.
+const DOOR_OPENING: "slide" | "swing" = "slide";
 
 // Flame positions, as % of the painting (the cover box keeps them pinned).
 const torches = [
@@ -35,6 +55,25 @@ const candles = [
   { left: 96.8, top: 36.5, size: 9 },
 ];
 
+// Floating candles under the Great Hall ceiling. Seeded, so the server and
+// the browser place them identically.
+function seeded(seed: number) {
+  let v = seed;
+  return () => {
+    v = (v * 16807) % 2147483647;
+    return (v - 1) / 2147483646;
+  };
+}
+const hallRand = seeded(11);
+const hallCandles = Array.from({ length: 26 }, (_, i) => ({
+  left: (i / 26) * 100 + hallRand() * 3,
+  top: 8 + hallRand() * 52,
+  height: 30 + hallRand() * 34,
+  scale: 0.45 + hallRand() * 0.75,
+  delay: hallRand() * 6,
+  duration: 5 + hallRand() * 4,
+}));
+
 // Centred on the flame with margins rather than a CSS translate, because GSAP
 // owns the transform while it flickers. Margin % is of the container width,
 // and so is the glow's size, so this stays exact.
@@ -48,8 +87,147 @@ function glowStyle({ left, top, size }: { left: number; top: number; size: numbe
   };
 }
 
-export default function Backdrop({ scene }: { scene: Scene }) {
+// Dust shaken loose as the doors open, added to the doors timeline from `at`
+// seconds. Particles are made here and live in `layer` (laid over the doorway,
+// so they move with the camera); the caller clears them afterwards.
+//   grit   falls from the arch, first near the seam, then wider as it parts
+//   puffs  soft clouds rolling out along the floor where the doors scrape
+//   motes  specks drifting up through the firelight
+function addDust(tl: gsap.core.Timeline, layer: HTMLElement, at: number) {
+  const W = layer.offsetWidth;
+  const H = layer.offsetHeight;
+  const rnd = gsap.utils.random;
+
+  function particle(className: string, size: number, x: number, y: number) {
+    const el = document.createElement("span");
+    el.className = className;
+    el.style.width = el.style.height = `${size}px`;
+    layer.appendChild(el);
+    gsap.set(el, { xPercent: -50, yPercent: -50, x, y, opacity: 0 });
+    return el;
+  }
+
+  const GRIT = 55;
+  for (let i = 0; i < GRIT; i++) {
+    const progress = i / GRIT;
+    const spread = 0.06 + 0.36 * progress;
+    const el = particle("dust-grit", W * rnd(0.004, 0.011), W * (0.5 + rnd(-spread, spread)), H * rnd(0, 0.08));
+    const start = at + 0.05 + progress * 1.9 + rnd(0, 0.15);
+    const duration = rnd(1.8, 3.4);
+    const peak = rnd(0.55, 0.9);
+    tl.to(el, { y: `+=${H * rnd(0.35, 0.95)}`, duration, ease: "power1.in" }, start);
+    tl.to(el, { x: `+=${W * rnd(-0.05, 0.05)}`, duration, ease: "sine.inOut" }, start);
+    tl.to(el, { opacity: peak, duration: 0.25 }, start);
+    tl.to(el, { opacity: 0, duration: duration * 0.45, ease: "power1.in" }, start + duration * 0.55);
+  }
+
+  const PUFFS = 16;
+  for (let i = 0; i < PUFFS; i++) {
+    const side = i % 2 ? 1 : -1;
+    const el = particle("dust-puff", W * rnd(0.18, 0.36), W * (0.5 + side * rnd(0, 0.06)), H * rnd(0.9, 0.99));
+    const start = at + 0.2 + rnd(0, 1.3);
+    const duration = rnd(2.2, 3.2);
+    tl.fromTo(
+      el,
+      { scale: 0.4 },
+      {
+        scale: rnd(1.3, 1.8),
+        x: W * (0.5 + side * rnd(0.25, 0.65)),
+        y: `-=${H * rnd(0.02, 0.12)}`,
+        duration,
+        ease: "power2.out",
+      },
+      start,
+    );
+    tl.to(el, { opacity: rnd(0.4, 0.65), duration: duration * 0.3, ease: "sine.out" }, start);
+    tl.to(el, { opacity: 0, duration: duration * 0.6, ease: "sine.in" }, start + duration * 0.4);
+  }
+
+  const MOTES = 34;
+  for (let i = 0; i < MOTES; i++) {
+    const el = particle("dust-mote", W * rnd(0.003, 0.007), W * rnd(0.15, 0.85), H * rnd(0.2, 0.9));
+    const start = at + 0.7 + rnd(0, 1.8);
+    const duration = rnd(2, 3.5);
+    tl.to(el, { y: `-=${H * rnd(0.05, 0.18)}`, x: `+=${W * rnd(-0.04, 0.04)}`, duration, ease: "sine.inOut" }, start);
+    tl.to(el, { opacity: rnd(0.5, 1), duration: duration * 0.35 }, start);
+    tl.to(el, { opacity: 0, duration: duration * 0.4 }, start + duration * 0.6);
+  }
+}
+
+export default function Backdrop({ scene, ref }: { scene: Scene; ref?: Ref<BackdropHandle> }) {
   const root = useRef<HTMLDivElement>(null);
+  const doorsTimeline = useRef<gsap.core.Timeline | null>(null);
+  useEffect(() => () => void doorsTimeline.current?.kill(), []);
+
+  function throughDoors() {
+    return new Promise<void>((resolve) => {
+      const q = gsap.utils.selector(root);
+      const gateScene = q('[data-scene="gate"]');
+      const camera = q('[data-scene="gate"] .scene-camera')[0];
+      const doors = q(".doors")[0];
+      const hallScene = q('[data-scene="hall"]');
+      const hallCamera = q('[data-scene="hall"] .scene-camera');
+      if (!camera || !doors) return resolve();
+
+      // Take the camera over from its slow breathing.
+      gsap.killTweensOf(camera);
+      const s0 = Number(gsap.getProperty(camera, "scale")) || 1;
+      const x0 = Number(gsap.getProperty(camera, "x")) || 0;
+      const y0 = Number(gsap.getProperty(camera, "y")) || 0;
+
+      // Where the doorway is relative to the screen centre, unscaled, so the
+      // camera can be aimed straight at it while it moves in.
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const r = doors.getBoundingClientRect();
+      const dx = (r.left + r.width / 2 - vw / 2 - x0) / s0;
+      const dy = (r.top + r.height * 0.55 - vh / 2 - y0) / s0;
+      const doorHeight = r.height / s0;
+      const near = Math.max(s0 * 1.3, (0.95 * vh) / doorHeight); // doors fill the view
+      const through = (3.4 * vh) / doorHeight; // the doorway is past the camera
+
+      const dust = q(".dust")[0];
+      const tl = gsap.timeline({
+        onComplete: () => {
+          dust?.replaceChildren();
+          resolve();
+        },
+      });
+      doorsTimeline.current = tl;
+
+      // The Great Hall waits behind the gate, seen far off through the doorway.
+      tl.set(hallScene, { autoAlpha: 1 }, 0);
+      tl.set(hallCamera, { scale: 1.5 }, 0);
+
+      // Walk up to the doors, never quite stopping while they open.
+      tl.to(camera, { scale: near, x: -near * dx, y: -near * dy, duration: 3.2, ease: "power1.inOut" }, 0);
+
+      // They open and warm light spills out. Sliding, the heavy leaves start
+      // slowly and glide into the wall behind the stone.
+      if (DOOR_OPENING === "slide") {
+        tl.to(q(".door-left"), { xPercent: -104, filter: "brightness(0.7)", duration: 2.8, ease: "power3.inOut" }, 1.1);
+        tl.to(q(".door-right"), { xPercent: 104, filter: "brightness(0.7)", duration: 2.8, ease: "power3.inOut" }, 1.25);
+      } else {
+        tl.to(q(".door-left"), { rotationY: 84, filter: "brightness(0.45)", duration: 2.8, ease: "power2.inOut" }, 1.1);
+        tl.to(q(".door-right"), { rotationY: -84, filter: "brightness(0.45)", duration: 2.8, ease: "power2.inOut" }, 1.2);
+      }
+      tl.to(q(".doorway-glow"), { opacity: 1, duration: 1.6, ease: "sine.out" }, 1.3);
+      if (dust && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) addDust(tl, dust, 1.1);
+      // The doors are a little further back than the stone, so they recede more.
+      tl.to(doors, { scale: 0.9, duration: 3, ease: "power1.inOut" }, 1.3);
+
+      // Then straight through the doorway.
+      tl.to(camera, { scale: through, x: -through * dx, y: -through * dy, duration: 2.6, ease: "power2.in" }, 3.2);
+      tl.to(q(".doorway-glow"), { opacity: 0.4, duration: 1.4 }, 3.8);
+      tl.to(hallCamera, { scale: 1.06, duration: 4.2, ease: "power2.inOut" }, 1.4);
+      // The stone has slid past the edges by now; let the last of it go.
+      tl.to(gateScene, { autoAlpha: 0, duration: 0.5, ease: "power1.in" }, 5.3);
+
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) tl.timeScale(3);
+    });
+  }
+
+  useImperativeHandle(ref, () => ({ throughDoors }));
 
   useGSAP(
     () => {
@@ -60,11 +238,13 @@ export default function Backdrop({ scene }: { scene: Scene }) {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
       // The camera settles in as the clouds part, then keeps breathing slowly.
+      // Arriving through the doors, it carries on from where that left it.
       const camera = q(`[data-scene="${scene}"] .scene-camera`);
-      gsap
-        .timeline()
-        .fromTo(camera, { scale: 1.14 }, { scale: 1.02, duration: 9, ease: "power2.out" })
-        .to(camera, { scale: 1.07, duration: 16, ease: "sine.inOut", yoyo: true, repeat: -1 });
+      const arrived = Number(gsap.getProperty(camera[0], "scale")) !== 1;
+      const intro = gsap.timeline();
+      if (arrived) intro.to(camera, { scale: 1.02, duration: 4, ease: "power2.out" });
+      else intro.fromTo(camera, { scale: 1.14 }, { scale: 1.02, duration: 9, ease: "power2.out" });
+      intro.to(camera, { scale: 1.07, duration: 16, ease: "sine.inOut", yoyo: true, repeat: -1 });
 
       // Every flame flickers on its own random rhythm.
       q(`[data-scene="${scene}"] .flame-glow`).forEach((glow) => {
@@ -128,7 +308,40 @@ export default function Backdrop({ scene }: { scene: Scene }) {
       <div data-scene="gate" className="scene">
         <div className="scene-camera">
           <div className="cover-box">
-            <img src="/images/bg-gate.webp" alt="" className="cover-img" />
+            <div
+              className="doors"
+              style={{
+                left: `${doorway.left}%`,
+                top: `${doorway.top}%`,
+                width: `${doorway.width}%`,
+                height: `${doorway.height}%`,
+              }}
+            >
+              <div className="doorway-glow" />
+              <img
+                src="/images/door-left.webp"
+                alt=""
+                className="door door-left"
+                style={{ left: 0, width: `${leftLeafShare}%` }}
+              />
+              <img
+                src="/images/door-right.webp"
+                alt=""
+                className="door door-right"
+                style={{ right: 0, width: `${100 - leftLeafShare}%` }}
+              />
+            </div>
+            <img src="/images/gate-frame.webp" alt="" className="cover-img gate-frame" />
+            {/* Dust from the doors opening (filled in by addDust). */}
+            <div
+              className="dust"
+              style={{
+                left: `${doorway.left}%`,
+                top: `${doorway.top}%`,
+                width: `${doorway.width}%`,
+                height: `${doorway.height}%`,
+              }}
+            />
             {torches.map((t, i) => (
               <span
                 key={i}
@@ -137,6 +350,30 @@ export default function Backdrop({ scene }: { scene: Scene }) {
               />
             ))}
           </div>
+        </div>
+      </div>
+
+      <div data-scene="hall" className="scene">
+        <div className="scene-camera">
+          <img src="/images/layer-sky.webp" alt="" className="hall-ceiling" />
+          <div className="hall-walls" />
+          {hallCandles.map((c, i) => (
+            <div
+              key={i}
+              className="candle"
+              style={{
+                left: `${c.left}%`,
+                top: `${c.top}%`,
+                animationDelay: `${c.delay}s`,
+                animationDuration: `${c.duration}s`,
+                transform: `scale(${c.scale})`,
+                opacity: 0.4 + c.scale * 0.5,
+              }}
+            >
+              <span className="flame" style={{ animationDelay: `${c.delay / 3}s` }} />
+              <span className="wax" style={{ height: c.height }} />
+            </div>
+          ))}
         </div>
       </div>
 

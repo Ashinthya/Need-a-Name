@@ -1,72 +1,145 @@
 "use client";
 
-import { useRef, useState } from "react";
+// The whole journey, in order:
+//
+//   opening   tap to begin, the owl film            -> clouds
+//   gate      type the name                         -> through the doors
+//   hall      Great Hall: light the memory candles  -> spilled ink
+//   map       the Marauder's Map of your places     -> silver mist
+//   pensieve  dive into memories                    -> darkness
+//   mirror    the Mirror of Erised: wishes for her  -> darkness
+//   patronus  her Patronus forms and runs           -> its light
+//   letter    the envelope, then the letter
+//
+// Each chapter calls onDone when it is finished (after its own exit
+// animation), optionally with the point the next transition should spread from.
+
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useLenis } from "lenis/react";
-import Backdrop from "./Backdrop";
+import Backdrop, { type BackdropHandle, type Scene } from "./Backdrop";
 import Opening from "./Opening";
 import Gate from "./Gate";
+import GreatHall from "./chapters/GreatHall";
+import MaraudersMap from "./chapters/MaraudersMap";
+import Pensieve from "./chapters/Pensieve";
+import MirrorOfErised from "./chapters/MirrorOfErised";
+import Patronus from "./chapters/Patronus";
 import Letter from "./Letter";
 import CloudCurtain, { type CurtainHandle } from "./CloudCurtain";
+import Veil, { type VeilHandle, type VeilMode } from "./Veil";
 
-type Stage = "opening" | "gate" | "letter";
+type Stage = Scene;
+const STAGES: Stage[] = ["opening", "gate", "hall", "map", "pensieve", "mirror", "patronus", "letter"];
+export type Origin = { x: number; y: number };
 
 export default function Experience() {
   const [stage, setStage] = useState<Stage>("opening");
   const curtain = useRef<CurtainHandle>(null);
+  const veil = useRef<VeilHandle>(null);
+  const backdrop = useRef<BackdropHandle>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
   const lenis = useLenis();
 
-  // Roll the clouds in, swap the scene while nothing is visible, then part
-  // them and let the new scene drift up into focus behind them.
-  function throughClouds(next: Stage) {
-    if (busy.current || !curtain.current) return;
+  // While developing, ?chapter=map (or any stage name) jumps straight there,
+  // so you can check your words without replaying the whole journey.
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production") return;
+    const wanted = new URLSearchParams(window.location.search).get("chapter") as Stage | null;
+    if (wanted && STAGES.includes(wanted) && wanted !== "opening") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off jump on load, dev only
+      setStage(wanted);
+    }
+  }, []);
+
+  function begin() {
+    if (busy.current) return false;
     busy.current = true;
     lenis?.stop();
+    return true;
+  }
 
-    curtain.current
-      .transition(
-        () => {
-          gsap.set(stageRef.current, { autoAlpha: 0 });
-          setStage(next);
-          lenis?.scrollTo(0, { immediate: true, force: true });
-        },
-        () => {
-          gsap.fromTo(
-            stageRef.current,
-            { autoAlpha: 0, y: 40, scale: 0.94, filter: "blur(10px)" },
-            {
-              autoAlpha: 1,
-              y: 0,
-              scale: 1,
-              filter: "blur(0px)",
-              duration: 2.2,
-              delay: 0.5,
-              ease: "power3.out",
-              clearProps: "filter,transform",
-            },
-          );
-        },
-      )
-      .then(() => {
-        busy.current = false;
-        lenis?.start();
-      });
+  function end() {
+    busy.current = false;
+    lenis?.start();
+  }
+
+  // Hide the stage and switch what is on it.
+  function swapTo(next: Stage) {
+    gsap.set(stageRef.current, { autoAlpha: 0 });
+    setStage(next);
+    lenis?.scrollTo(0, { immediate: true, force: true });
+  }
+
+  // The new scene drifts up into focus.
+  function revealStage(delay = 0) {
+    gsap.fromTo(
+      stageRef.current,
+      { autoAlpha: 0, y: 40, scale: 0.94, filter: "blur(10px)" },
+      {
+        autoAlpha: 1,
+        y: 0,
+        scale: 1,
+        filter: "blur(0px)",
+        duration: 2.2,
+        delay,
+        ease: "power3.out",
+        clearProps: "filter,transform",
+      },
+    );
+  }
+
+  // Roll the clouds in, swap the scene while nothing is visible, then part them.
+  function throughClouds(next: Stage) {
+    if (!curtain.current || !begin()) return;
+    curtain.current.transition(() => swapTo(next), () => revealStage(0.5)).then(end);
+  }
+
+  // A wash of ink, mist, light or darkness spreads from `origin`, the scene
+  // swaps underneath, and it fades away.
+  function throughVeil(next: Stage, mode: VeilMode, origin?: Origin) {
+    if (!veil.current || !begin()) return;
+    veil.current.transition(mode, () => swapTo(next), () => revealStage(0.1), origin).then(end);
+  }
+
+  // The name card dissolves, the camera walks up to the castle doors, they
+  // slide open and we pass through them into the Great Hall.
+  function throughDoors() {
+    if (!backdrop.current || !begin()) return;
+    gsap.to(stageRef.current, {
+      autoAlpha: 0,
+      y: -20,
+      scale: 0.92,
+      filter: "blur(8px)",
+      duration: 0.9,
+      ease: "power2.in",
+    });
+    backdrop.current.throughDoors().then(() => {
+      setStage("hall");
+      revealStage(0.2);
+      end();
+    });
   }
 
   return (
     <main className="relative min-h-dvh overflow-hidden">
-      <Backdrop scene={stage} />
+      <Backdrop ref={backdrop} scene={stage} />
       <div
         ref={stageRef}
         className="relative z-10 flex min-h-dvh items-center justify-center px-4 py-12"
       >
-        {stage === "gate" && <Gate onUnlock={() => throughClouds("letter")} />}
+        {stage === "gate" && <Gate onUnlock={throughDoors} />}
+        {stage === "hall" && <GreatHall onDone={(o) => throughVeil("map", "ink", o)} />}
+        {stage === "map" && <MaraudersMap onDone={(o) => throughVeil("pensieve", "mist", o)} />}
+        {stage === "pensieve" && <Pensieve onDone={(o) => throughVeil("mirror", "dark", o)} />}
+        {stage === "mirror" && <MirrorOfErised onDone={(o) => throughVeil("patronus", "dark", o)} />}
+        {stage === "patronus" && <Patronus onDone={(o) => throughVeil("letter", "light", o)} />}
         {stage === "letter" && <Letter />}
       </div>
       {stage === "opening" && <Opening onFinish={() => throughClouds("gate")} />}
       <CloudCurtain ref={curtain} />
+      <Veil ref={veil} />
     </main>
   );
 }
