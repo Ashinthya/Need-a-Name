@@ -10,7 +10,7 @@
 //   gate     the castle doors: stone frame in front, the two door leaves
 //            behind it as their own layers (they slide apart into the wall),
 //            torches flickering
-//   hall     the Great Hall: enchanted night-sky ceiling, floating candles
+//   hall     the Great Hall, as rendered in Blender (the live 3D hall fades in over it)
 //   map, pensieve, mirror, patronus   no painting; the chapter draws its own
 //   letter   a Gryffindor desk by the window, candles flickering
 //
@@ -27,6 +27,12 @@ gsap.registerPlugin(useGSAP);
 export type Scene = "opening" | "gate" | "hall" | "map" | "pensieve" | "mirror" | "patronus" | "letter";
 
 export type BackdropHandle = {
+  /** Three slow knocks from inside the doors. */
+  knock: () => Promise<void>;
+  /** The doors part a crack: candlelight, and someone standing in it. */
+  crack: () => Promise<void>;
+  /** The crack, in viewport pixels (where things come out of it). */
+  crackPoint: () => { x: number; y: number } | null;
   /** Walk up to the gate, open the doors and pass through into the Great Hall. */
   throughDoors: () => Promise<void>;
 };
@@ -54,25 +60,6 @@ const candles = [
   { left: 19.2, top: 42, size: 8 },
   { left: 96.8, top: 36.5, size: 9 },
 ];
-
-// Floating candles under the Great Hall ceiling. Seeded, so the server and
-// the browser place them identically.
-function seeded(seed: number) {
-  let v = seed;
-  return () => {
-    v = (v * 16807) % 2147483647;
-    return (v - 1) / 2147483646;
-  };
-}
-const hallRand = seeded(11);
-const hallCandles = Array.from({ length: 26 }, (_, i) => ({
-  left: (i / 26) * 100 + hallRand() * 3,
-  top: 8 + hallRand() * 52,
-  height: 30 + hallRand() * 34,
-  scale: 0.45 + hallRand() * 0.75,
-  delay: hallRand() * 6,
-  duration: 5 + hallRand() * 4,
-}));
 
 // Centred on the flame with margins rather than a CSS translate, because GSAP
 // owns the transform while it flickers. Margin % is of the container width,
@@ -159,6 +146,63 @@ export default function Backdrop({ scene, ref }: { scene: Scene; ref?: Ref<Backd
   const doorsTimeline = useRef<gsap.core.Timeline | null>(null);
   useEffect(() => () => void doorsTimeline.current?.kill(), []);
 
+  const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function knock() {
+    return new Promise<void>((resolve) => {
+      const q = gsap.utils.selector(root);
+      const leaves = q(".door");
+      const camera = q('[data-scene="gate"] .scene-camera')[0];
+      const dust = q(".dust")[0] as HTMLElement | undefined;
+      if (!leaves.length || still()) return resolve();
+      const tl = gsap.timeline({ onComplete: resolve });
+      // Each blow shudders the leaves towards us, jolts the view a hair and
+      // shakes a little grit down from the arch.
+      [0, 0.62, 1.24].forEach((at) => {
+        tl.fromTo(leaves, { scale: 1 }, { scale: 1.014, duration: 0.07, yoyo: true, repeat: 1, ease: "power2.out" }, at);
+        if (camera) tl.to(camera, { y: "+=2", duration: 0.05, yoyo: true, repeat: 1, ease: "power1.out" }, at);
+        if (dust) {
+          const W = dust.offsetWidth;
+          const H = dust.offsetHeight;
+          for (let i = 0; i < 6; i++) {
+            const el = document.createElement("span");
+            el.className = "dust-grit";
+            el.style.width = el.style.height = `${W * gsap.utils.random(0.004, 0.009)}px`;
+            dust.appendChild(el);
+            gsap.set(el, { xPercent: -50, yPercent: -50, x: W * gsap.utils.random(0.42, 0.58), y: H * 0.02, opacity: 0 });
+            const d = gsap.utils.random(1.2, 2);
+            tl.to(el, { opacity: 0.8, duration: 0.1 }, at + 0.05);
+            tl.to(el, { y: `+=${H * gsap.utils.random(0.3, 0.6)}`, duration: d, ease: "power1.in" }, at + 0.05);
+            tl.to(el, { opacity: 0, duration: d * 0.4, onComplete: () => el.remove() }, at + 0.05 + d * 0.6);
+          }
+        }
+      });
+      tl.to({}, { duration: 0.5 });
+    });
+  }
+
+  function crack() {
+    return new Promise<void>((resolve) => {
+      const q = gsap.utils.selector(root);
+      const tl = gsap.timeline({ onComplete: resolve });
+      if (still()) tl.timeScale(3);
+      tl.to(q(".door-left"), { xPercent: -6, duration: 1.8, ease: "power2.inOut" }, 0);
+      tl.to(q(".door-right"), { xPercent: 6, duration: 1.8, ease: "power2.inOut" }, 0.08);
+      tl.to(q(".doorway-glow"), { opacity: 0.55, duration: 1.6, ease: "sine.out" }, 0.2);
+      tl.to(q(".crack-figure"), { opacity: 1, duration: 1.2, ease: "sine.inOut" }, 0.9);
+      // Spectacles catch the light, once.
+      tl.to(q(".crack-glint"), { opacity: 1, duration: 0.14, stagger: 0.05, ease: "power2.out" }, 1.7);
+      tl.to(q(".crack-glint"), { opacity: 0.15, duration: 0.9, ease: "sine.inOut" }, 1.95);
+    });
+  }
+
+  function crackPoint() {
+    const doors = root.current?.querySelector(".doors");
+    if (!doors) return null;
+    const r = doors.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height * 0.45 };
+  }
+
   function throughDoors() {
     return new Promise<void>((resolve) => {
       const q = gsap.utils.selector(root);
@@ -212,6 +256,8 @@ export default function Backdrop({ scene, ref }: { scene: Scene; ref?: Ref<Backd
         tl.to(q(".door-right"), { rotationY: -84, filter: "brightness(0.45)", duration: 2.8, ease: "power2.inOut" }, 1.2);
       }
       tl.to(q(".doorway-glow"), { opacity: 1, duration: 1.6, ease: "sine.out" }, 1.3);
+      // Whoever stood in the crack has stepped back into the light.
+      tl.to(q(".crack-figure, .crack-glint"), { opacity: 0, duration: 0.8 }, 0.6);
       if (dust && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) addDust(tl, dust, 1.1);
       // The doors are a little further back than the stone, so they recede more.
       tl.to(doors, { scale: 0.9, duration: 3, ease: "power1.inOut" }, 1.3);
@@ -219,7 +265,8 @@ export default function Backdrop({ scene, ref }: { scene: Scene; ref?: Ref<Backd
       // Then straight through the doorway.
       tl.to(camera, { scale: through, x: -through * dx, y: -through * dy, duration: 2.6, ease: "power2.in" }, 3.2);
       tl.to(q(".doorway-glow"), { opacity: 0.4, duration: 1.4 }, 3.8);
-      tl.to(hallCamera, { scale: 1.06, duration: 4.2, ease: "power2.inOut" }, 1.4);
+      // Lands at exactly the 3D camera's first frame, so the live hall can take over.
+      tl.to(hallCamera, { scale: 1, duration: 4.2, ease: "power2.inOut" }, 1.4);
       // The stone has slid past the edges by now; let the last of it go.
       tl.to(gateScene, { autoAlpha: 0, duration: 0.5, ease: "power1.in" }, 5.3);
 
@@ -227,7 +274,7 @@ export default function Backdrop({ scene, ref }: { scene: Scene; ref?: Ref<Backd
     });
   }
 
-  useImperativeHandle(ref, () => ({ throughDoors }));
+  useImperativeHandle(ref, () => ({ knock, crack, crackPoint, throughDoors }));
 
   useGSAP(
     () => {
@@ -236,6 +283,8 @@ export default function Backdrop({ scene, ref }: { scene: Scene; ref?: Ref<Backd
       gsap.set(active, { autoAlpha: 1 });
 
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      // The hall's still holds its frame; the 3D hall takes the camera from here.
+      if (scene === "hall") return;
 
       // The camera settles in as the clouds part, then keeps breathing slowly.
       // Arriving through the doors, it carries on from where that left it.
@@ -318,6 +367,11 @@ export default function Backdrop({ scene, ref }: { scene: Scene; ref?: Ref<Backd
               }}
             >
               <div className="doorway-glow" />
+              {/* Someone in the crack: a shadow against the candlelight, and
+                  the glint of square spectacles. Never more than that. */}
+              <div className="crack-figure" />
+              <span className="crack-glint" style={{ left: "48.7%" }} />
+              <span className="crack-glint" style={{ left: "51.3%" }} />
               <img
                 src="/images/door-left.webp"
                 alt=""
@@ -355,25 +409,12 @@ export default function Backdrop({ scene, ref }: { scene: Scene; ref?: Ref<Backd
 
       <div data-scene="hall" className="scene">
         <div className="scene-camera">
-          <img src="/images/layer-sky.webp" alt="" className="hall-ceiling" />
-          <div className="hall-walls" />
-          {hallCandles.map((c, i) => (
-            <div
-              key={i}
-              className="candle"
-              style={{
-                left: `${c.left}%`,
-                top: `${c.top}%`,
-                animationDelay: `${c.delay}s`,
-                animationDuration: `${c.duration}s`,
-                transform: `scale(${c.scale})`,
-                opacity: 0.4 + c.scale * 0.5,
-              }}
-            >
-              <span className="flame" style={{ animationDelay: `${c.delay / 3}s` }} />
-              <span className="wax" style={{ height: c.height }} />
-            </div>
-          ))}
+          {/* The real hall, rendered in Blender from where the 3D camera starts
+              its walk in, so the live scene can take over without a jump. */}
+          <picture>
+            <source media="(max-aspect-ratio: 4/5)" srcSet="/images/hall-entry-tall.webp" />
+            <img src="/images/hall-entry-wide.webp" alt="" className="hall-still" />
+          </picture>
         </div>
       </div>
 

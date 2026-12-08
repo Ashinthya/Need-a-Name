@@ -28,6 +28,7 @@ import MirrorOfErised from "./chapters/MirrorOfErised";
 import Letter from "./Letter";
 import CloudCurtain, { type CurtainHandle } from "./CloudCurtain";
 import Veil, { type VeilHandle, type VeilMode } from "./Veil";
+import WandCursor from "./WandCursor";
 
 type Stage = Scene;
 const STAGES: Stage[] = ["opening", "gate", "hall", "map", "pensieve", "mirror", "patronus", "letter"];
@@ -61,6 +62,8 @@ export default function Experience() {
   // Fetch the Patronus chapter a couple of chapters early, so it is ready.
   useEffect(() => {
     if (stage === "pensieve" || stage === "mirror") void loadPatronus();
+    // The 3D Great Hall downloads while she's at the gate.
+    if (stage === "gate") void import("./chapters/HallScene").then((m) => m.preloadHall().catch(() => {}));
   }, [stage]);
 
   function begin() {
@@ -113,8 +116,8 @@ export default function Experience() {
     veil.current.transition(mode, () => swapTo(next), () => revealStage(0.1), origin).then(end);
   }
 
-  // The name card dissolves, the camera walks up to the castle doors, they
-  // slide open and we pass through them into the Great Hall.
+  // The book has gone back into the dark; the camera walks up to the castle
+  // doors, they slide open and we pass through them into the Great Hall.
   function throughDoors() {
     if (!backdrop.current || !begin()) return;
     gsap.to(stageRef.current, {
@@ -139,7 +142,14 @@ export default function Experience() {
         ref={stageRef}
         className="relative z-10 flex min-h-dvh items-center justify-center px-4 py-12"
       >
-        {stage === "gate" && <Gate onUnlock={throughDoors} />}
+        {stage === "gate" && (
+          <Gate
+            onUnlock={throughDoors}
+            onKnock={() => backdrop.current?.knock() ?? Promise.resolve()}
+            onCrack={() => backdrop.current?.crack() ?? Promise.resolve()}
+            crackPoint={() => backdrop.current?.crackPoint() ?? null}
+          />
+        )}
         {stage === "hall" && <GreatHall onDone={(o) => throughVeil("map", "ink", o)} />}
         {stage === "map" && <MaraudersMap onDone={(o) => throughVeil("pensieve", "mist", o)} />}
         {stage === "pensieve" && <Pensieve onDone={(o) => throughVeil("mirror", "dark", o)} />}
@@ -150,6 +160,7 @@ export default function Experience() {
       {stage === "opening" && <Opening onFinish={() => throughClouds("gate")} />}
       <CloudCurtain ref={curtain} />
       <Veil ref={veil} />
+      <WandCursor />
     </main>
   );
 }

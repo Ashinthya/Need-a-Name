@@ -5,6 +5,7 @@
 // every candle is burning, the way on opens.
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { content } from "@/content";
@@ -12,6 +13,10 @@ import type { Origin } from "../Experience";
 import { Photo, originOf } from "./shared";
 
 gsap.registerPlugin(useGSAP);
+
+// The 3D hall loads in the background; until it's ready (or if WebGL isn't
+// there) the painted hall and the CSS candles stand in.
+const HallScene = dynamic(() => import("./HallScene"), { ssr: false });
 
 const { hall } = content;
 
@@ -33,6 +38,8 @@ export default function GreatHall({ onDone }: { onDone: (origin?: Origin) => voi
   const closeButton = useRef<HTMLButtonElement>(null);
   const [lit, setLit] = useState<Set<number>>(() => new Set());
   const [open, setOpen] = useState<number | null>(null);
+  const [three, setThree] = useState<"loading" | "ready" | "failed">("loading");
+  const anchors = useRef<(HTMLButtonElement | null)[]>([]);
   const memories = hall.memories.slice(0, SLOTS.length);
   const allLit = lit.size === memories.length;
   const finished = allLit && open === null;
@@ -99,7 +106,19 @@ export default function GreatHall({ onDone }: { onDone: (origin?: Origin) => voi
   const progress = hall.progress.replace("{lit}", String(lit.size)).replace("{total}", String(memories.length));
 
   return (
-    <section ref={root} className={`hall-chapter ${allLit ? "all-lit" : ""}`}>
+    <section ref={root} className={`hall-chapter ${allLit ? "all-lit" : ""} ${three === "ready" ? "is-3d" : ""}`}>
+      {three !== "failed" && (
+        <HallScene
+          slots={SLOTS.slice(0, memories.length)}
+          lit={lit}
+          allLit={allLit}
+          anchors={anchors}
+          onReady={() => setThree("ready")}
+          onFail={() => setThree("failed")}
+        />
+      )}
+      <div className="hall-shade" aria-hidden />
+
       <header className="hall-head text-center">
         <p className="eyebrow-light">{hall.eyebrow}</p>
         <h1 className="font-display mt-3 text-balance text-3xl text-gold-soft sm:text-4xl">{hall.title}</h1>
@@ -112,9 +131,13 @@ export default function GreatHall({ onDone }: { onDone: (origin?: Origin) => voi
         {memories.map((_, i) => (
           <button
             key={i}
+            ref={(el) => {
+              anchors.current[i] = el;
+            }}
             type="button"
             className={`memory-candle ${lit.has(i) ? "is-lit" : ""}`}
-            style={{ left: `${SLOTS[i].left}%`, top: `${SLOTS[i].top}%`, animationDelay: `${i * -1.3}s` }}
+            // In 3D the scene moves each button onto its candle every frame.
+            style={three === "ready" ? undefined : { left: `${SLOTS[i].left}%`, top: `${SLOTS[i].top}%`, animationDelay: `${i * -1.3}s` }}
             onClick={() => light(i)}
             aria-label={lit.has(i) ? `Memory ${i + 1}, lit` : `Light candle ${i + 1}`}
           >
@@ -140,6 +163,8 @@ export default function GreatHall({ onDone }: { onDone: (origin?: Origin) => voi
           </>
         )}
       </div>
+
+      {three === "ready" && <p className="hall-credits">{hall.credits}</p>}
 
       {open !== null && (
         <div className="memory-overlay" onClick={close}>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cinzel_Decorative, IM_Fell_English } from "next/font/google";
+import { Cinzel_Decorative, IM_Fell_English, Pinyon_Script } from "next/font/google";
 import "lenis/dist/lenis.css";
 import "./globals.css";
 import SmoothScroll from "@/components/SmoothScroll";
@@ -17,6 +17,13 @@ const body = IM_Fell_English({
   subsets: ["latin"],
 });
 
+// Quill handwriting, for names written in the Book of Admittance.
+const quill = Pinyon_Script({
+  variable: "--font-quill",
+  weight: "400",
+  subsets: ["latin"],
+});
+
 export const metadata: Metadata = {
   title: "A Letter by Owl",
   description: "Something for you.",
@@ -24,7 +31,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} h-full antialiased`}>
+    <html lang="en" className={`${display.variable} ${body.variable} ${quill.variable} h-full antialiased`}>
       <body className="min-h-full">
         <SmoothScroll>{children}</SmoothScroll>
       </body>

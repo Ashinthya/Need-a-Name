@@ -195,51 +195,39 @@ body {
   mix-blend-mode: screen;
 }
 
-/* The Great Hall: the night sky as its enchanted ceiling, dark stone walls
-   below, warm light rising from the tables. */
-.hall-ceiling {
+/* A figure standing just inside the crack, dark against the candlelight. */
+.crack-figure {
   position: absolute;
-  inset: 0 0 auto 0;
-  width: 100%;
-  height: 72%;
-  max-width: none;
-  object-fit: cover;
-  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+  left: 50%;
+  top: 18%;
+  width: 7%;
+  height: 82%;
+  margin-left: -3.5%;
+  border-radius: 45% 45% 10% 10% / 14% 14% 4% 4%;
+  background: radial-gradient(ellipse 50% 60% at 50% 40%, rgba(8, 6, 4, 0.92), rgba(8, 6, 4, 0.6) 60%, transparent 100%);
+  opacity: 0;
 }
 
-.hall-walls {
+.crack-glint {
+  position: absolute;
+  top: 27%;
+  width: 1.1%;
+  aspect-ratio: 1;
+  margin-left: -0.55%;
+  border-radius: 2px;
+  background: radial-gradient(circle, #fffbe8 0%, rgba(255, 236, 190, 0.8) 35%, transparent 70%);
+  box-shadow: 0 0 6px 2px rgba(255, 230, 170, 0.55);
+  opacity: 0;
+}
+
+/* The Great Hall behind the doors: a still of the 3D hall's first frame. */
+.hall-still {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse 70% 30% at 50% 100%, rgba(255, 170, 80, 0.28), transparent 70%),
-    linear-gradient(90deg, #07080d 0%, rgba(14, 15, 22, 0.85) 9%, transparent 22%, transparent 78%, rgba(14, 15, 22, 0.85) 91%, #07080d 100%),
-    linear-gradient(to bottom, transparent 40%, #0b0a0e 78%, #120d0a 100%);
-}
-
-.candle {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  animation: candle-float ease-in-out infinite;
-  transform-origin: top center;
-}
-
-.candle .wax {
-  width: 9px;
-  border-radius: 2px 2px 1px 1px;
-  background: linear-gradient(90deg, #d9cba8, #fff6dd 45%, #c8b88f);
-}
-
-.candle .flame {
-  width: 8px;
-  height: 15px;
-  margin-bottom: 2px;
-  border-radius: 50% 50% 35% 35% / 65% 65% 35% 35%;
-  background: radial-gradient(ellipse at 50% 70%, #fff7c2 0%, #ffc84a 45%, #ff7a1a 80%, transparent 100%);
-  box-shadow: 0 0 18px 6px rgba(255, 170, 60, 0.35), 0 0 50px 14px rgba(255, 150, 40, 0.12);
-  animation: candle-flicker 0.9s ease-in-out infinite alternate;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
 }
 
 @keyframes candle-float {
@@ -253,12 +241,6 @@ body {
   100% { transform: scaleY(0.92) skewX(-2deg); opacity: 0.85; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .candle,
-  .candle .flame {
-    animation: none;
-  }
-}
 
 /* Warm halo over each painted flame. No CSS translate here: GSAP owns the
    transform while it flickers (see glowStyle in Backdrop.tsx). */
@@ -319,20 +301,7 @@ body {
   color: rgba(58, 39, 22, 0.65);
 }
 
-.crest {
-  color: #8a6420;
-}
-
-/* ---------- Gate ---------- */
-
-.gate-card {
-  /* entrance handled by GSAP in Experience.tsx */
-}
-
-@keyframes rise {
-  from { opacity: 0; transform: translateY(24px) scale(0.98); }
-  to { opacity: 1; transform: none; }
-}
+/* ---------- Ink inputs & buttons ---------- */
 
 .ink-input {
   background: transparent;
@@ -419,58 +388,6 @@ body {
   font-size: 1.15rem;
   /* keeps it legible over the bright parts of the painted backgrounds */
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.7);
-}
-
-.tile {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.6rem;
-  height: 2.9rem;
-  font-family: var(--font-cinzel), serif;
-  font-size: 1.35rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: #f4e6c4;
-  border-radius: 6px;
-  background: linear-gradient(160deg, #4a3220, #2c1c10);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 4px 8px rgba(0, 0, 0, 0.3);
-  animation: tile-in 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
-}
-
-@keyframes tile-in {
-  from { opacity: 0; transform: translateY(-14px) rotate(-12deg); }
-  to { opacity: 1; transform: none; }
-}
-
-.shake {
-  animation: shake 0.5s ease-in-out;
-}
-
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-10px) rotate(-0.5deg); }
-  40% { transform: translateX(9px) rotate(0.5deg); }
-  60% { transform: translateX(-6px); }
-  80% { transform: translateX(4px); }
-}
-
-.unlocking {
-  animation: unlock 1.9s ease-in forwards;
-}
-
-@keyframes unlock {
-  0% { box-shadow: inset 0 0 60px rgba(110, 65, 20, 0.35), 0 25px 60px rgba(0, 0, 0, 0.55); }
-  40% {
-    transform: scale(1.02);
-    box-shadow: inset 0 0 60px rgba(110, 65, 20, 0.2), 0 0 90px 25px rgba(255, 210, 120, 0.55);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.08);
-    filter: brightness(1.6) blur(3px);
-    box-shadow: 0 0 160px 60px rgba(255, 220, 140, 0);
-  }
 }
 
 /* ---------- Envelope & letter ---------- */
@@ -727,6 +644,71 @@ body {
   min-height: calc(100dvh - 6rem);
 }
 
+/* ---- The 3D hall (HallScene.tsx) ---- */
+.hall-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 2.4s ease;
+  pointer-events: none;
+}
+
+.is-3d .hall-canvas {
+  opacity: 1;
+}
+
+/* Keeps the title readable over the sky. */
+.hall-shade {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 38dvh;
+  z-index: 0;
+  background: linear-gradient(180deg, rgba(4, 5, 12, 0.65), transparent);
+  opacity: 0;
+  transition: opacity 1.8s ease;
+  pointer-events: none;
+}
+
+.is-3d .hall-shade {
+  opacity: 1;
+}
+
+.hall-chapter > :not(.hall-canvas):not(.hall-shade):not(.memory-overlay) {
+  position: relative;
+  z-index: 1;
+}
+
+/* In 3D the buttons are invisible hit areas that follow their candles. */
+.is-3d .memory-candle {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 4.5rem;
+  height: 6.5rem;
+  margin: -3.25rem 0 0 -2.25rem;
+  animation: none;
+  z-index: 2;
+}
+
+.is-3d .memory-candle::before,
+.is-3d .memory-wax,
+.is-3d .memory-flame {
+  display: none;
+}
+
+.hall-credits {
+  position: fixed !important;
+  right: 0.75rem;
+  bottom: 0.5rem;
+  max-width: 70vw;
+  text-align: right;
+  font-size: 0.7rem;
+  color: rgba(241, 227, 194, 0.32);
+}
+
 .memory-candles {
   position: relative;
   width: 100%;
@@ -754,6 +736,35 @@ body {
 .memory-candle:focus-visible {
   outline: 2px solid #c9a24a;
   outline-offset: 2px;
+}
+
+/* Unlit memory candles call to her: a slow gold halo and a glowing wick, so
+   they stand apart from the plain floating candles behind them. */
+.memory-candle:not(.is-lit)::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0.6rem;
+  width: 3.4rem;
+  height: 3.4rem;
+  margin-left: -1.7rem;
+  border-radius: 50%;
+  border: 1px solid rgba(232, 196, 120, 0.55);
+  background: radial-gradient(circle, rgba(255, 196, 110, 0.32) 0%, rgba(255, 196, 110, 0.08) 45%, transparent 70%);
+  box-shadow: 0 0 18px rgba(255, 190, 100, 0.3);
+  pointer-events: none;
+  animation: memory-call 2.8s ease-in-out infinite;
+}
+
+@keyframes memory-call {
+  0%, 100% { transform: scale(0.82); opacity: 0.45; }
+  50% { transform: scale(1.05); opacity: 1; }
+}
+
+.memory-candle:not(.is-lit):hover::before,
+.memory-candle:not(.is-lit):focus-visible::before {
+  border-color: rgba(255, 215, 140, 0.9);
+  opacity: 1;
 }
 
 .memory-wax {
@@ -785,8 +796,8 @@ body {
 }
 
 .memory-candle:not(.is-lit) .memory-flame > span {
-  background: radial-gradient(ellipse at 50% 80%, #6b3a1a 0%, #2a160a 60%, transparent 100%);
-  box-shadow: none;
+  background: radial-gradient(ellipse at 50% 80%, #ffb35c 0%, #9a4a16 45%, transparent 100%);
+  box-shadow: 0 0 10px 3px rgba(255, 170, 80, 0.55);
   animation: none;
 }
 
@@ -841,6 +852,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .memory-candle,
+  .memory-candle::before,
   .memory-flame > span {
     animation: none;
   }
@@ -1388,6 +1400,556 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .patronus-fog {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The gate: the Book of Admittance, held out from a crack in the doors.
+   --------------------------------------------------------------------------- */
+
+.gate-scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.75rem, 2.5dvh, 1.75rem);
+  padding: 3rem 0.75rem 2.5rem;
+}
+
+/* The gate sinks into shadow, so the light from the crack stands out. */
+.gate-dim {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 55% 60% at 50% 52%, transparent 30%, rgba(3, 3, 6, 0.6) 80%),
+    rgba(3, 3, 6, 0.28);
+}
+
+.gate-voice {
+  position: relative;
+  text-align: center;
+}
+
+.voice-line {
+  max-width: 34rem;
+  margin-inline: auto;
+  text-wrap: balance;
+  line-height: 1.25;
+  font-family: var(--font-cinzel), serif;
+  font-size: clamp(1.2rem, 2.6vw, 1.8rem);
+  letter-spacing: 0.04em;
+  color: #f1dca4;
+  text-shadow: 0 0 18px rgba(255, 200, 110, 0.45), 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+
+.voice-prompt {
+  margin-top: 0.35rem;
+  font-style: italic;
+  font-size: clamp(1rem, 1.6vw, 1.15rem);
+  color: rgba(232, 207, 143, 0.75);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+.book-stage {
+  position: relative;
+  width: min(94vw, 820px, calc((100dvh - 15rem) * 1.867));
+  container-type: inline-size;
+  perspective: 1400px;
+  flex-shrink: 0;
+}
+
+/* On phones the book's corners and stand may run off the edges, so the pages are bigger. */
+@media (max-width: 600px) {
+  .gate-scene { contain: paint; }
+  .book-stage { width: min(116vw, calc((100dvh - 15rem) * 1.867)); }
+}
+
+.book-float {
+  animation: book-float 6s ease-in-out infinite;
+}
+
+@keyframes book-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -0.8cqw; }
+}
+
+.book-lift {
+  transform-style: preserve-3d;
+}
+
+.book {
+  position: relative;
+  aspect-ratio: 1600 / 857;
+  cursor: text;
+  filter: drop-shadow(0 2.5cqw 3cqw rgba(0, 0, 0, 0.6)) drop-shadow(0 0 4cqw rgba(255, 190, 110, 0.12));
+  user-select: none;
+}
+
+.book-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Names already in the book, in old faded ink. */
+.past-names {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.past-name {
+  position: absolute;
+  transform: translateX(-50%) rotate(-1.5deg);
+  white-space: nowrap;
+  font-family: var(--font-quill), cursive;
+  font-size: 2.3cqw;
+  line-height: 1;
+  color: rgba(74, 46, 22, 0.55);
+}
+
+.past-names.left .past-name { left: 31%; }
+.past-names.right .past-name { left: 73%; }
+
+/* The next blank line, waiting for her name. */
+.book-rule {
+  position: absolute;
+  left: 59%;
+  width: 28%;
+  top: 47.6%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(80, 50, 25, 0.38) 15%, rgba(80, 50, 25, 0.38) 85%, transparent);
+}
+
+.book-line-form {
+  position: absolute;
+  left: 57%;
+  width: 32%;
+  top: 36%;
+  height: 11.6%;
+}
+
+.book-line {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.ink {
+  white-space: pre;
+  font-family: var(--font-quill), cursive;
+  font-size: 4.6cqw;
+  line-height: 1;
+  padding-bottom: 0.25cqw;
+  color: #0d6b43;
+  text-shadow: 0 0 0.6cqw rgba(30, 190, 110, 0.4);
+}
+
+.ink-letter {
+  display: inline-block;
+  animation: ink-in 0.7s ease-out both;
+}
+
+@keyframes ink-in {
+  from {
+    opacity: 0;
+    filter: blur(0.4cqw);
+    text-shadow: 0 0 1.4cqw rgba(90, 255, 175, 0.95);
+  }
+}
+
+.ink-letter.sink {
+  animation: ink-sink 0.9s ease-in forwards;
+}
+
+@keyframes ink-sink {
+  to {
+    opacity: 0;
+    transform: translateY(0.5cqw) scaleY(0.6);
+    filter: blur(0.5cqw);
+  }
+}
+
+.ink.flare .ink-letter {
+  animation: ink-flare 1.2s ease-out forwards;
+}
+
+@keyframes ink-flare {
+  40% {
+    color: #fff3c4;
+    text-shadow: 0 0 1.6cqw rgba(255, 215, 120, 1), 0 0 3cqw rgba(255, 180, 80, 0.7);
+  }
+  to {
+    color: #b98a2a;
+    text-shadow: 0 0 1cqw rgba(255, 200, 110, 0.6);
+  }
+}
+
+/* The real input sits invisibly over the line; the ink shows what she types. */
+.book-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  font-size: 16px;
+  color: transparent;
+  caret-color: transparent;
+  background: transparent;
+  border: 0;
+  outline: none;
+  cursor: text;
+}
+
+.book-input::selection {
+  background: transparent;
+}
+
+.touch-label {
+  position: absolute;
+  left: 73%;
+  top: 50%;
+  width: 26%;
+  transform: translateX(-50%);
+  text-align: center;
+  line-height: 1.2;
+  font-style: italic;
+  font-size: 2.6cqw;
+  color: rgba(74, 46, 22, 0.65);
+  pointer-events: none;
+  animation: touch-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes touch-pulse {
+  50% { opacity: 0.35; }
+}
+
+.ghost-letters {
+  position: absolute;
+  left: 73%;
+  top: 52%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 1.4cqw;
+  pointer-events: none;
+}
+
+.ghost-letter {
+  font-family: var(--font-quill), cursive;
+  font-size: 4cqw;
+  line-height: 1;
+  color: rgba(13, 107, 67, 0.7);
+  text-shadow: 0 0 0.6cqw rgba(40, 170, 110, 0.35);
+}
+
+/* A page turning over by itself, hinged at the spine. */
+.page-flip {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(52.5% 4%, 81.9% 5.3%, 90.6% 67%, 52.5% 66.5%);
+  /* The page's own art, so a lifting leaf looks exactly like the page under it. */
+  background: url("/images/book-admittance.webp") center / 100% 100% no-repeat;
+  transform-origin: 52.5% 50%;
+  backface-visibility: visible;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.nib-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.nib-spark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0.55cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.nib-spark.emerald {
+  background: #9dffcf;
+  box-shadow: 0 0 0.8cqw 0.2cqw rgba(40, 220, 130, 0.8);
+}
+
+.nib-spark.gold {
+  background: #fff1c0;
+  box-shadow: 0 0 0.9cqw 0.25cqw rgba(255, 200, 90, 0.85);
+}
+
+/* The quill: the wrapper sits on the nib's point; the feather leans away. */
+.quill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.quill-svg {
+  position: absolute;
+  bottom: 0;
+  left: -5.5cqw;
+  width: 11cqw;
+  height: 22cqw;
+  transform-origin: 50% 99%;
+  transform: rotate(50deg);
+  filter: drop-shadow(-0.6cqw 1cqw 0.8cqw rgba(30, 15, 5, 0.45));
+  animation: quill-hover 3.2s ease-in-out infinite;
+}
+
+@keyframes quill-hover {
+  0%, 100% { transform: rotate(50deg) translateY(0); }
+  50% { transform: rotate(53deg) translateY(-0.6cqw); }
+}
+
+.gate-actions {
+  position: relative;
+  text-align: center;
+}
+
+.gate-status {
+  min-height: 1.6em;
+  margin-bottom: 0.35rem;
+  font-style: italic;
+  font-size: 1.05rem;
+  color: #f0d79a;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+/* Alohomora: a gold-edged wax-red button, glowing once there's a name to try. */
+.spell-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0.75rem 1.7rem 0.75rem 1.35rem;
+  border: 1px solid rgba(232, 196, 120, 0.75);
+  border-radius: 999px;
+  background:
+    radial-gradient(ellipse 80% 120% at 50% 0%, rgba(255, 190, 120, 0.22), transparent 60%),
+    linear-gradient(180deg, #7a1d1d 0%, #561111 55%, #3d0a0a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 220, 160, 0.35),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.45),
+    0 0 0 4px rgba(232, 196, 120, 0.08),
+    0 8px 22px rgba(0, 0, 0, 0.55);
+  font-family: var(--font-cinzel), serif;
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: #f6e2ae;
+  text-shadow: 0 0 10px rgba(255, 200, 110, 0.5), 0 1px 2px rgba(0, 0, 0, 0.8);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.3s ease, opacity 0.4s ease, filter 0.3s ease;
+}
+
+.spell-wand {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  filter: drop-shadow(0 0 4px rgba(255, 210, 120, 0.8));
+}
+
+.spell-button:hover:not(:disabled),
+.spell-button:focus-visible {
+  transform: translateY(-2px);
+  filter: brightness(1.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 220, 160, 0.45),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.45),
+    0 0 0 4px rgba(232, 196, 120, 0.18),
+    0 0 26px rgba(255, 190, 100, 0.45),
+    0 10px 26px rgba(0, 0, 0, 0.6);
+  outline: none;
+}
+
+.spell-button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+
+.spell-button[data-ready="true"] {
+  animation: spell-ready 2.2s ease-in-out infinite;
+}
+
+@keyframes spell-ready {
+  0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 220, 160, 0.35), inset 0 -2px 6px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(232, 196, 120, 0.12), 0 8px 22px rgba(0, 0, 0, 0.55); }
+  50% { box-shadow: inset 0 1px 0 rgba(255, 220, 160, 0.45), inset 0 -2px 6px rgba(0, 0, 0, 0.45), 0 0 0 6px rgba(232, 196, 120, 0.22), 0 0 30px rgba(255, 190, 100, 0.5), 0 8px 22px rgba(0, 0, 0, 0.55); }
+}
+
+.spell-button:disabled {
+  opacity: 0.5;
+  filter: saturate(0.6);
+  cursor: default;
+}
+
+.hint-button {
+  font-style: italic;
+  font-size: 1rem;
+  color: rgba(232, 207, 143, 0.75);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(232, 207, 143, 0.35);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+.hint-button:hover,
+.hint-button:focus-visible {
+  color: #f1dca4;
+}
+
+/* On a phone, while the keyboard is up, lift the book to the top. */
+.gate-scene[data-writing="true"] {
+  justify-content: flex-start;
+  padding-top: 1.5rem;
+}
+
+.gate-scene[data-writing="true"] .gate-voice {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-float,
+  .quill-svg,
+  .touch-label,
+  .spell-button[data-ready="true"] {
+    animation: none;
+  }
+}
+
+
+/* ---------- The wand cursor (WandCursor.tsx) ---------- */
+
+html.wand-cursor,
+html.wand-cursor * {
+  cursor: none !important;
+}
+
+.wand-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* The element's origin is the wand's tip: that's where she points. */
+.wand {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  will-change: transform;
+}
+
+.wand.is-shown {
+  opacity: 1;
+}
+
+.wand-img {
+  position: absolute;
+  max-width: none;
+  height: auto;
+  filter: drop-shadow(3px 6px 6px rgba(0, 0, 0, 0.55));
+  user-select: none;
+}
+
+/* A faint ember at rest, a little warmer over anything pressable, and a
+   bright Lumos while the button is held. */
+.wand-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6d8 0%, rgba(255, 214, 140, 0.7) 40%, transparent 72%);
+  box-shadow: 0 0 8px 2px rgba(255, 200, 110, 0.35);
+  opacity: 0.55;
+  transform: scale(0.8);
+  transition: transform 0.6s ease, opacity 0.6s ease, box-shadow 0.6s ease;
+  animation: wand-ember 2.6s ease-in-out infinite;
+}
+
+@keyframes wand-ember {
+  50% { opacity: 0.85; }
+}
+
+.wand.is-over .wand-tip {
+  opacity: 0.9;
+  transform: scale(1.4);
+  box-shadow: 0 0 14px 4px rgba(255, 205, 120, 0.5);
+}
+
+.wand.is-casting .wand-tip {
+  opacity: 1;
+  transform: scale(3.2);
+  box-shadow:
+    0 0 12px 4px rgba(255, 250, 230, 0.95),
+    0 0 34px 12px rgba(255, 214, 140, 0.6),
+    0 0 80px 26px rgba(255, 190, 100, 0.28);
+  transition: transform 0.12s ease-out, opacity 0.12s ease-out, box-shadow 0.12s ease-out;
+  animation: none;
+}
+
+.wand-sparks {
+  position: absolute;
+  inset: 0;
+}
+
+.wand-spark,
+.wand-ring {
+  position: absolute;
+  pointer-events: none;
+}
+
+.wand-spark {
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: #ffd98a;
+  box-shadow: 0 0 6px 2px rgba(255, 200, 100, 0.8);
+}
+
+.wand-spark.is-white {
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  background: #fffaf0;
+  box-shadow: 0 0 6px 2px rgba(255, 245, 220, 0.9);
+}
+
+.wand-ring {
+  width: 70px;
+  height: 70px;
+  margin: -35px 0 0 -35px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 225, 160, 0.8);
+  box-shadow: 0 0 16px rgba(255, 200, 110, 0.5), inset 0 0 12px rgba(255, 200, 110, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wand-tip {
     animation: none;
   }
 }

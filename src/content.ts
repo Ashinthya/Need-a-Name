@@ -11,22 +11,40 @@ export const content = {
   },
 
   gate: {
-    eyebrow: "A letter is waiting",
-    prompt: "Type the name someone used to call you",
-    placeholder: "your name…",
+    // Spoken from the dark behind the doors.
+    voice: "What is the name someone used to call you?",
+    prompt: "Only one name opens this door.",
+    touchLabel: "touch here and write your name",
+    writeLabel: "Write your name in the book",
     answer: "Elfie", // checked case-insensitively, spaces ignored
     submitLabel: "Alohomora",
     hintLabel: "Need a hint?",
-    hintCaption: "The letters got jumbled by a mischievous spell",
+    hintCaption: "The page remembers your name, but not its order",
     reshuffleLabel: "shuffle again",
     wrong: [
-      "The lock didn't budge. Try again.",
-      "Not quite. Think of who used to say it.",
-      "Close the book and think for a moment…",
-      "That's not the one. The hint might help.",
+      "No such name in the book.",
+      "The ink won't hold that name. Think of who used to say it.",
+      "The page stays blank. Try again…",
+      "Not that one. The book might give you a hint.",
     ],
-    opening: "Alohomora…",
+    welcome: "Welcome back.",
+    // Already written in the Book of Admittance, in faded ink.
+    pastNames: {
+      left: [
+        "Hannah Abbott",
+        "Susan Bones",
+        "Terry Boot",
+        "Lavender Brown",
+        "Justin Finch-Fletchley",
+        "Seamus Finnigan",
+        "Hermione Granger",
+        "Neville Longbottom",
+        "Parvati Patil",
+      ],
+      right: ["Harry Potter", "Dean Thomas", "Ronald Weasley"],
+    },
   },
+
 
   // Chapter 1. Floating candles in the Great Hall; each one lights a memory.
   // photo: a file in public/photos (e.g. "/photos/first-day.jpg"), or "" for
@@ -39,6 +57,8 @@ export const content = {
     closeLabel: "Let it float back",
     doneTitle: "Every one of them is still burning.",
     continueLabel: "Follow the light",
+    // The 3D models' licences ask for credit.
+    credits: "Great Hall model by Tigerar1 · candles by LiliumLetifer and Batuhan13 (CC BY 4.0)",
     memories: [
       { photo: "", caption: "[A memory. The day, the place, one detail.]" },
       { photo: "", caption: "[Another memory.]" },
