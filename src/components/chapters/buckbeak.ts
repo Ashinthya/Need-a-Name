@@ -180,19 +180,24 @@ export function buildBuckbeak(density = 1) {
     }
   });
 
-  // ---- Tail: a horse's, long loose strands, each with its own phase ----
+  // ---- Tail: a short dock, then a long fall of hair that fans out ----
   group = GROUP.tail;
-  for (let i = 0; i < 26; i++) {
-    bone = rnd();
-    const dz = (rnd() - 0.5) * 0.18;
-    const dy = (rnd() - 0.5) * 0.1;
-    const a: V = [TAIL_ROOT.x, TAIL_ROOT.y, 0];
-    const b: V = [-0.98, 0.04 + dy, dz];
-    const c: V = [-1.22 - rnd() * 0.1, -0.24 + dy, dz * 1.8];
-    for (let k = 0; k < n(30); k++) {
+  bone = 0.5;
+  limb(70, [[TAIL_ROOT.x, TAIL_ROOT.y, 0], [-0.86, 0.1, 0]], [0.055, 0.035], PART.tail);
+  for (let i = 0; i < 44; i++) {
+    bone = rnd(); // each strand keeps its own phase, so the hair moves loosely
+    const r = rnd();
+    const dz = (rnd() - 0.5) * 0.22;
+    const dy = (rnd() - 0.5) * 0.14;
+    const a = lerp([TAIL_ROOT.x, TAIL_ROOT.y, 0], [-0.86, 0.1, 0], rnd());
+    const b: V = [-1.02 - r * 0.06, 0.02 + dy, dz];
+    const c: V = [-1.14 - r * 0.2, -0.44 - r * 0.16 + dy, dz * 2.4];
+    for (let k = 0; k < n(34); k++) {
       const t = rnd();
-      const p = t < 0.5 ? lerp(a, b, t * 2) : lerp(b, c, (t - 0.5) * 2);
-      push([p[0], p[1] + (rnd() - 0.5) * 0.02, p[2] + (rnd() - 0.5) * 0.02], PART.tail);
+      // A smooth curve: out from the dock, then falling away.
+      const p = lerp(lerp(a, b, t), lerp(b, c, t), t);
+      const loose = 0.012 + t * 0.03;
+      push([p[0] + (rnd() - 0.5) * loose, p[1] + (rnd() - 0.5) * loose, p[2] + (rnd() - 0.5) * loose], PART.tail);
     }
   }
 

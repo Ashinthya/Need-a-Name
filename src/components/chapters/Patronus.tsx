@@ -3,8 +3,8 @@
 // Chapter 5: Expecto Patronum. She casts, silver light streams from the wand
 // tip and gathers into Buckbeak: a hippogriff of light, built in real 3D out
 // of points (see buckbeak.ts). He beats his wings, flies a wide loop round
-// the dark, comes back to hover in front of her, and finally gathers himself
-// into a single point of light that becomes the way to the letter.
+// the dark, comes back to hover in front of her, and when she follows him
+// flies off into the distance until he is a star: the way to the letter.
 //
 // Three.js draws him: the points are placed, flapped and streamed from the
 // wand in the vertex shader, drawn additively, and given a bloom glow.
@@ -116,16 +116,18 @@ const creatureVertex = /* glsl */ `
       q.x += 0.07 * span * cos(beat) * uFlapAmp;
       p = sh + q;
     } else if (part > 2.5) {
-      // The tail: lifts and streams out behind as he flies, flicks with the
-      // wingbeat, and waves run down the strands, each a little out of step.
-      float d = max(0.0, uTailRoot.x - aTarget.x);
-      float u = pow(d / 0.62, 1.5);
+      // The tail hangs from the dock, lifts to stream out behind when he
+      // flies, flicks with each wingbeat, and waves run down it like a whip,
+      // each strand a little out of step so the hair moves loosely.
+      float d = length(aTarget.xy - uTailRoot);
+      float u = pow(min(d / 0.75, 1.0), 1.4);
       float strand = aRig.y * 6.28318;
-      p.xy = turn(p.xy, uTailRoot, -0.5 * uSpeed + 0.12 * sin(uFlap - 0.6) * uFlapAmp);
-      float wave = d * 8.0 - uTailTime * 3.5;
-      p.z += u * (0.26 * sin(wave + aRig.y * 0.8) + 0.08 * sin(uTailTime * 1.1 + strand));
-      p.z *= 1.0 + 0.4 * uSpeed * u;
-      p.y += u * 0.1 * sin(d * 6.0 - uTailTime * 4.2 + aRig.y * 1.2);
+      float lift = -0.15 - 0.6 * uSpeed + 0.1 * sin(uFlap - 0.6) * uFlapAmp;
+      float whip = u * (0.32 + 0.12 * uSpeed) * sin(d * 5.0 - uTailTime * 3.2 + aRig.y * 0.6);
+      p.xy = turn(p.xy, uTailRoot, lift + whip);
+      float sway = d * 6.0 - uTailTime * 2.6;
+      p.z += u * (0.22 * sin(sway + aRig.y * 0.8) + 0.07 * sin(uTailTime * 1.1 + strand));
+      p.z *= 1.0 + 0.5 * uSpeed * u;
     }
 
     // Every point shimmers in place.
@@ -156,7 +158,7 @@ const creatureVertex = /* glsl */ `
     vAlpha = alpha * uGlow;
     vSeed = seed;
     float wing = (part > 0.5 && part < 2.5) ? 1.25 : 1.0;
-    gl_PointSize = max(1.2, 0.019 * wing * aInfo.z * uScale * uPx / depth);
+    gl_PointSize = max(2.0, 0.03 * wing * aInfo.z * uScale * uPx / depth);
   }
 `;
 
@@ -172,6 +174,22 @@ const glowFragment = /* glsl */ `
     float twinkle = 0.7 + 0.3 * sin(uTime * 3.0 + vSeed * 80.0);
     vec3 colour = mix(vec3(0.45, 0.62, 1.0), vec3(0.95, 0.98, 1.0), core);
     gl_FragColor = vec4(colour, (halo * 0.16 + core * 0.5) * vAlpha * twinkle);
+  }
+`;
+
+// His light: each point is a soft gaussian puff with no edge and no hard
+// centre, so neighbouring points melt together into one glow, not dots.
+const mistFragment = /* glsl */ `
+  uniform float uTime;
+  varying float vAlpha;
+  varying float vSeed;
+  void main() {
+    vec2 c = gl_PointCoord - 0.5;
+    float g = exp(-dot(c, c) * 16.0);
+    if (g < 0.02) discard;
+    float twinkle = 0.85 + 0.15 * sin(uTime * 2.0 + vSeed * 80.0);
+    vec3 colour = mix(vec3(0.5, 0.66, 1.0), vec3(0.9, 0.95, 1.0), g * g);
+    gl_FragColor = vec4(colour, g * 0.13 * vAlpha * twinkle);
   }
 `;
 
@@ -212,8 +230,8 @@ export default function Patronus({ onDone }: { onDone: (origin?: Origin) => void
     glow: 1,
     flapSpeed: 4.5,
     flapAmp: 0.35,
-    gaitSpeed: 2.4, // strides, in radians a second
-    gaitAmp: 0.5,
+    gaitSpeed: 2.2, // strides, in radians a second
+    gaitAmp: 0.45,
     speed: 0,
     idle: 1,
     motes: 0,
@@ -260,7 +278,7 @@ export default function Patronus({ onDone }: { onDone: (origin?: Origin) => void
     camera.lookAt(LOOK);
 
     const small = Math.min(window.innerWidth, window.innerHeight) < 600;
-    const model = buildBuckbeak(small ? 0.6 : 1);
+    const model = buildBuckbeak(small ? 1.1 : 1.4);
 
     const geometry = new THREE.BufferGeometry();
     // `position` is required by three; the shader uses aTarget.
@@ -291,7 +309,7 @@ export default function Patronus({ onDone }: { onDone: (origin?: Origin) => void
     const material = new THREE.ShaderMaterial({
       uniforms,
       vertexShader: creatureVertex,
-      fragmentShader: glowFragment,
+      fragmentShader: mistFragment,
       transparent: true,
       depthWrite: false,
       depthTest: false,
@@ -332,7 +350,7 @@ export default function Patronus({ onDone }: { onDone: (origin?: Origin) => void
     // Bloom gives the silver its glow.
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
-    const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.5, 0.05);
+    const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.8, 0.05);
     composer.addPass(bloom);
 
     // How big he is and how far he flies, fitted to the screen.
@@ -489,23 +507,41 @@ export default function Patronus({ onDone }: { onDone: (origin?: Origin) => void
     tl.to(r, { x: HOVER.x, y: HOVER.y, z: HOVER.z, duration: 2, ease: "power2.out" }, 8.0);
     tl.to(r, { ry: Math.PI * 2 + HOVER.ry, duration: 1.6, ease: "power2.inOut" }, 9.0);
     tl.to(r, { flapSpeed: 4.5, flapAmp: 0.5, duration: 1.5, ease: "sine.inOut" }, 9.0);
-    tl.to(r, { gaitSpeed: 2.4, gaitAmp: 0.55, speed: 0, duration: 1.8, ease: "sine.inOut" }, 9.0);
+    tl.to(r, { gaitSpeed: 2.2, gaitAmp: 0.45, speed: 0, duration: 1.8, ease: "sine.inOut" }, 9.0);
     tl.to(r, { idle: 1, duration: 1.5, ease: "sine.inOut" }, 9.4);
   }
 
-  // He gathers himself into a single point of light, which opens the way on.
+  // He leads the way: banks round, beats hard and flies off into the far
+  // distance, until he is a single star. The way on opens from that star.
   function follow() {
     setLeaving(true);
+    sequence.current?.kill();
     gsap.to(".patronus-ready", { autoAlpha: 0, duration: 0.6 });
-    gsap.to(rig.current, {
-      scale: 0.02,
-      glow: 2.5,
-      flapAmp: 0.1,
-      idle: 0,
-      duration: 1.6,
-      ease: "power2.in",
-      onComplete: () => onDone(gl.current?.project() ?? { x: 50, y: 44 }),
-    });
+    const r = rig.current;
+    const done = () => onDone(gl.current?.project() ?? { x: 50, y: 30 });
+
+    if (prefersReducedMotion() || !gl.current) {
+      gsap.to(r, { scale: 0.02, glow: 2.5, flapAmp: 0.1, idle: 0, duration: 1.6, ease: "power2.in", onComplete: done });
+      return;
+    }
+
+    // Turn to his right until he faces away from her (heading -z).
+    const away = Math.PI / 2;
+    const turn = (((away - r.ry) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+
+    const tl = gsap.timeline({ onComplete: done });
+    sequence.current = tl;
+    // Gathers himself: wings and legs into full flight.
+    tl.to(r, { idle: 0, flapSpeed: 8, flapAmp: 0.9, gaitSpeed: 5.5, gaitAmp: 1, speed: 1, duration: 0.6, ease: "sine.inOut" }, 0);
+    // Banks round to face the distance...
+    tl.to(r, { ry: r.ry + turn, duration: 1.2, ease: "power2.inOut" }, 0.1);
+    tl.to(r, { rx: -0.45, duration: 0.6, ease: "sine.inOut" }, 0.1);
+    tl.to(r, { rx: 0, duration: 0.6, ease: "sine.inOut" }, 0.7);
+    // ...and flies off, climbing, faster and faster, smaller and smaller.
+    tl.to(r, { rz: 0.22, duration: 0.8, ease: "sine.inOut" }, 0.6);
+    tl.to(r, { z: -16, y: 1.8, x: 0.3, duration: 3.2, ease: "power1.in" }, 0.5);
+    // Far off, his light gathers into one bright star.
+    tl.to(r, { scale: 0.35, glow: 3, duration: 0.9, ease: "power2.in" }, 2.8);
   }
 
   return (
