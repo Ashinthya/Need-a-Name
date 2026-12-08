@@ -8,13 +8,14 @@
 //   map       the Marauder's Map of your places     -> silver mist
 //   pensieve  dive into memories                    -> darkness
 //   mirror    the Mirror of Erised: wishes for her  -> darkness
-//   patronus  her Patronus forms and runs           -> its light
+//   patronus  her Patronus, Buckbeak, forms and flies -> its light
 //   letter    the envelope, then the letter
 //
 // Each chapter calls onDone when it is finished (after its own exit
 // animation), optionally with the point the next transition should spread from.
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import gsap from "gsap";
 import { useLenis } from "lenis/react";
 import Backdrop, { type BackdropHandle, type Scene } from "./Backdrop";
@@ -24,7 +25,6 @@ import GreatHall from "./chapters/GreatHall";
 import MaraudersMap from "./chapters/MaraudersMap";
 import Pensieve from "./chapters/Pensieve";
 import MirrorOfErised from "./chapters/MirrorOfErised";
-import Patronus from "./chapters/Patronus";
 import Letter from "./Letter";
 import CloudCurtain, { type CurtainHandle } from "./CloudCurtain";
 import Veil, { type VeilHandle, type VeilMode } from "./Veil";
@@ -32,6 +32,11 @@ import Veil, { type VeilHandle, type VeilMode } from "./Veil";
 type Stage = Scene;
 const STAGES: Stage[] = ["opening", "gate", "hall", "map", "pensieve", "mirror", "patronus", "letter"];
 export type Origin = { x: number; y: number };
+
+// The Patronus brings in Three.js, so it loads on its own, fetched ahead of
+// time while she is in the Mirror chapter (see below).
+const loadPatronus = () => import("./chapters/Patronus");
+const Patronus = dynamic(loadPatronus);
 
 export default function Experience() {
   const [stage, setStage] = useState<Stage>("opening");
@@ -52,6 +57,11 @@ export default function Experience() {
       setStage(wanted);
     }
   }, []);
+
+  // Fetch the Patronus chapter a couple of chapters early, so it is ready.
+  useEffect(() => {
+    if (stage === "pensieve" || stage === "mirror") void loadPatronus();
+  }, [stage]);
 
   function begin() {
     if (busy.current) return false;

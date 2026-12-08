@@ -108,7 +108,6 @@ export const content = {
     title: "Think of your happiest memory",
     note: "…and hold on to it.",
     castLabel: "Expecto Patronum",
-    animal: "🦌",
     caption: "[The happy memory that makes yours]",
     followLabel: "Follow it",
   },
