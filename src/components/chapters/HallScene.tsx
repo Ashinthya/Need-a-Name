@@ -18,6 +18,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import gsap from "gsap";
 import { prefersReducedMotion } from "./shared";
 import { BRAZIERS, CANDLES, FIREPLACE, HEAD_TABLE, LIGHT_SCALE } from "./hallLights";
@@ -223,7 +224,7 @@ const ringFragment = /* glsl */ `
     float radius = mix(0.34, 0.42, pulse);
     float ring = exp(-pow((r - radius) / 0.018, 2.0)) * mix(0.45, 1.0, pulse);
     float glow = exp(-r * r * 30.0) * 0.35;
-    float ember = exp(-dot(c - vec2(0.0, -0.02), c - vec2(0.0, -0.02)) * 2200.0) * 2.5;
+    float ember = exp(-dot(c - vec2(0.0, 0.07), c - vec2(0.0, 0.07)) * 2200.0) * 2.5;
     vec3 col = vec3(1.0, 0.76, 0.38) * (ring + glow) + vec3(1.0, 0.45, 0.12) * ember;
     gl_FragColor = vec4(col * 1.6, clamp(ring + glow + ember, 0.0, 1.0) * vLevel);
   }
@@ -439,7 +440,7 @@ export default function HallScene({ slots, lit, allLit, anchors, onReady, onFail
       renderer.outputColorSpace = THREE.SRGBColorSpace;
 
       const scene = new THREE.Scene();
-      const fogColor = new THREE.Color(0.035, 0.035, 0.06);
+      const fogColor = new THREE.Color(0.05, 0.034, 0.022);
       const fogDensity = 0.008;
       scene.fog = new THREE.FogExp2(fogColor, fogDensity);
       const camera = new THREE.PerspectiveCamera(52, 1, 0.05, 300);
@@ -455,6 +456,12 @@ export default function HallScene({ slots, lit, allLit, anchors, onReady, onFail
       // LIGHT_SCALE undoes the 8-bit packing, PI undoes three's 1/PI on light
       // maps, and the boost matches Blender's Filmic view of the same bake.
       const lightBase = LIGHT_SCALE * Math.PI * 3.2;
+      // Stone and wood read warm in candlelight, as in the Blender stills.
+      const CANDLE_WARM = new THREE.Color(1.07, 0.97, 0.84);
+      // The house tables and benches: their dark wood sits in the candles'
+      // shadow in the bake, so lift them until the grain shows.
+      const TABLE_WOOD = "b1233fb9_dds";
+      const TABLE_LIFT = 2.3;
       // The owl lectern's light-map islands baked dark; light it like stone in candlelight instead.
       const LECTERN = new Set(["12ccc4a2_dds", "5209b550_dds", "66c7a492_dds"]);
       const hallMaterials: THREE.MeshBasicMaterial[] = [];
@@ -466,10 +473,10 @@ export default function HallScene({ slots, lit, allLit, anchors, onReady, onFail
         if (old.map) old.map.anisotropy = aniso;
         const isWindow = old.name === "4f85e217_dds";
         const mat = isWindow
-          ? new THREE.MeshBasicMaterial({ map: old.map, color: new THREE.Color(2.1, 2.2, 2.6), side: old.side })
+          ? new THREE.MeshBasicMaterial({ map: old.map, color: new THREE.Color(1.95, 2.2, 3.0), side: old.side })
           : LECTERN.has(old.name)
             ? new THREE.MeshBasicMaterial({ map: old.map, color: new THREE.Color(0.62, 0.47, 0.33), side: THREE.DoubleSide })
-            : new THREE.MeshBasicMaterial({ map: old.map, color: old.color, lightMap: a.light, lightMapIntensity: lightBase, side: old.side });
+            : new THREE.MeshBasicMaterial({ map: old.map, color: old.color.clone().multiply(CANDLE_WARM).multiplyScalar(old.map?.name === TABLE_WOOD ? TABLE_LIFT : 1), lightMap: a.light, lightMapIntensity: lightBase, side: old.side });
         if (!isWindow && !LECTERN.has(old.name)) hallMaterials.push(mat);
         disposables.push(mat);
         mesh.material = mat;
@@ -587,7 +594,7 @@ export default function HallScene({ slots, lit, allLit, anchors, onReady, onFail
         const mat = new THREE.ShaderMaterial({
           vertexShader: shaftVertex,
           fragmentShader: shaftFragment,
-          uniforms: { uTime: time, uSpread: { value: spread }, uOpacity: { value: opacity }, uColor: { value: new THREE.Color(0.5, 0.65, 1) } },
+          uniforms: { uTime: time, uSpread: { value: spread }, uOpacity: { value: opacity }, uColor: { value: new THREE.Color(0.78, 0.8, 0.92) } },
           transparent: true,
           depthWrite: false,
           side: THREE.DoubleSide,
@@ -711,7 +718,7 @@ export default function HallScene({ slots, lit, allLit, anchors, onReady, onFail
           const tip: V3 = [memBase[i].x, memBase[i].y + MEMORY_H * 0.97, memBase[i].z];
           flameA.setXYZ(i, ...tip);
           haloA.setXYZ(i, ...tip);
-          ringA.setXYZ(i, tip[0], tip[1] - MEMORY_H * 0.4, tip[2]);
+          ringA.setXYZ(i, tip[0], tip[1] - MEMORY_H * 0.15, tip[2]);
         });
         memMeshes.forEach((mesh) => (mesh.instanceMatrix.needsUpdate = true));
         flameA.needsUpdate = haloA.needsUpdate = ringA.needsUpdate = true;
@@ -735,6 +742,32 @@ export default function HallScene({ slots, lit, allLit, anchors, onReady, onFail
       const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), small ? 0.5 : 0.6, 0.55, 0.88);
       composer.addPass(bloom);
       composer.addPass(new OutputPass());
+      // Candlelight grade: AgX keeps the highlights soft but drains colour, so
+      // warm the white balance and give back some saturation, to match the
+      // amber look of the Blender stills the doors open onto.
+      composer.addPass(
+        new ShaderPass({
+          uniforms: { tDiffuse: { value: null } },
+          vertexShader: /* glsl */ `
+            varying vec2 vUv;
+            void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+          `,
+          fragmentShader: /* glsl */ `
+            uniform sampler2D tDiffuse;
+            varying vec2 vUv;
+            void main() {
+              vec4 c = texture2D(tDiffuse, vUv);
+              // Warm the stone and wood most; ease off on the bright window.
+              float l0 = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+              vec3 col = c.rgb * mix(vec3(1.12, 0.99, 0.82), vec3(1.0, 1.0, 0.98), smoothstep(0.35, 0.9, l0));
+              float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+              col = mix(vec3(l), col, 1.12);
+              col = mix(col, col * col * (3.0 - 2.0 * col), 0.18);
+              gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a);
+            }
+          `,
+        }),
+      );
 
       // --- camera: a slow walk in, then she can look around a little
       const cam = { ...(still ? REST : START) };

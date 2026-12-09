@@ -57,8 +57,6 @@ export const content = {
     closeLabel: "Let it float back",
     doneTitle: "Every one of them is still burning.",
     continueLabel: "Follow the light",
-    // The 3D models' licences ask for credit.
-    credits: "Great Hall model by Tigerar1 · candles by LiliumLetifer and Batuhan13 (CC BY 4.0)",
     memories: [
       { photo: "", caption: "[A memory. The day, the place, one detail.]" },
       { photo: "", caption: "[Another memory.]" },

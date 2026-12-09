@@ -164,7 +164,6 @@ export default function GreatHall({ onDone }: { onDone: (origin?: Origin) => voi
         )}
       </div>
 
-      {three === "ready" && <p className="hall-credits">{hall.credits}</p>}
 
       {open !== null && (
         <div className="memory-overlay" onClick={close}>
